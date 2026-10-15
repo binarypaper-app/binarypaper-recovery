@@ -22,7 +22,7 @@ using ZXingCpp;
 
 if (args.Length < 1)
 {
-    Console.Error.WriteLine("usage: page-yield <image-directory> [--json <results.json>]");
+    Console.Error.WriteLine("usage: page-yield <image-or-directory> [--json <results.json>] [--no-prediction]");
     Console.Error.WriteLine();
     Console.Error.WriteLine("  Point it at a directory of page photographs. Corpora are not committed:");
     Console.Error.WriteLine("  they are large, and a photograph of a screen tends to carry more than the page.");
@@ -30,6 +30,7 @@ if (args.Length < 1)
 }
 
 string corpus = args[0];
+bool predictNeighbours = !args.Contains("--no-prediction", StringComparer.Ordinal);
 string? jsonPath = null;
 for (int i = 0; i < args.Length - 1; i++)
 {
@@ -39,7 +40,7 @@ for (int i = 0; i < args.Length - 1; i++)
     }
 }
 
-string[] files = Directory.GetFiles(corpus)
+string[] files = (File.Exists(corpus) ? new[] { corpus } : Directory.GetFiles(corpus))
     .Where(f => PageImageReader.LooksLikeImage(File.ReadAllBytes(f).AsSpan(0, Math.Min(16, (int)new FileInfo(f).Length))))
     .OrderBy(f => f, StringComparer.Ordinal)
     .ToArray();
@@ -50,14 +51,14 @@ if (files.Length == 0)
     return 2;
 }
 
-var strategies = new[] { "plain", "plain-both-binarizers", "whole-page-sweep", "full-pipeline" };
+var strategies = new[] { "plain", "plain-both-binarizers", "whole-page-sweep", "closer-look-no-contrast", "full-pipeline" };
 var totals = strategies.ToDictionary(s => s, _ => new HashSet<string>(StringComparer.Ordinal));
 var seconds = strategies.ToDictionary(s => s, _ => 0.0);
 var perImage = new List<object>();
 
 Console.WriteLine($"{files.Length} page image(s) in {corpus}");
 Console.WriteLine();
-Console.WriteLine($"{"image",-28} {"plain",6} {"both",6} {"sweep",6} {"full",6}   {"sweep s",8} {"full s",8}");
+Console.WriteLine($"{"image",-28} {"plain",6} {"both",6} {"sweep",6} {"no ctr",6} {"full",6}   {"sweep s",8} {"no ctr s",8} {"full s",8}");
 
 foreach (string file in files)
 {
@@ -76,8 +77,13 @@ foreach (string file in files)
     PageImageResult sweep = new PageImageReader(new ImagePolicy { RectifySymbols = false }).Read(name, bytes);
     sweepClock.Stop();
 
+    var noContrastClock = Stopwatch.StartNew();
+    PageImageResult noContrast = new PageImageReader(new ImagePolicy
+        { EnhanceContrast = false, PredictNeighbours = predictNeighbours }).Read(name, bytes);
+    noContrastClock.Stop();
+
     var fullClock = Stopwatch.StartNew();
-    PageImageResult full = new PageImageReader().Read(name, bytes);
+    PageImageResult full = new PageImageReader(new ImagePolicy { PredictNeighbours = predictNeighbours }).Read(name, bytes);
     fullClock.Stop();
 
     var results = new (string Strategy, IEnumerable<string> Hashes)[]
@@ -85,6 +91,7 @@ foreach (string file in files)
         ("plain", plain),
         ("plain-both-binarizers", both),
         ("whole-page-sweep", sweep.Symbols.Select(s => Hash(s.Payload))),
+        ("closer-look-no-contrast", noContrast.Symbols.Select(s => Hash(s.Payload))),
         ("full-pipeline", full.Symbols.Select(s => Hash(s.Payload))),
     };
 
@@ -96,11 +103,12 @@ foreach (string file in files)
     }
 
     seconds["whole-page-sweep"] += sweepClock.Elapsed.TotalSeconds;
+    seconds["closer-look-no-contrast"] += noContrastClock.Elapsed.TotalSeconds;
     seconds["full-pipeline"] += fullClock.Elapsed.TotalSeconds;
 
     Console.WriteLine($"{name,-28} {counts["plain"],6} {counts["plain-both-binarizers"],6} "
-        + $"{counts["whole-page-sweep"],6} {counts["full-pipeline"],6}   "
-        + $"{sweepClock.Elapsed.TotalSeconds,8:F1} {fullClock.Elapsed.TotalSeconds,8:F1}");
+        + $"{counts["whole-page-sweep"],6} {counts["closer-look-no-contrast"],6} {counts["full-pipeline"],6}   "
+        + $"{sweepClock.Elapsed.TotalSeconds,8:F1} {noContrastClock.Elapsed.TotalSeconds,8:F1} {fullClock.Elapsed.TotalSeconds,8:F1}");
 
     perImage.Add(new
     {
@@ -109,6 +117,10 @@ foreach (string file in files)
         height = image.Height,
         codes = counts,
         sweepSeconds = Math.Round(sweepClock.Elapsed.TotalSeconds, 2),
+        noContrastSeconds = Math.Round(noContrastClock.Elapsed.TotalSeconds, 2),
+        noContrastTruncated = noContrast.Truncated,
+        lostFromNoContrast = noContrast.Symbols.Select(s => Hash(s.Payload))
+            .Except(full.Symbols.Select(s => Hash(s.Payload)), StringComparer.Ordinal).Count(),
         fullSeconds = Math.Round(fullClock.Elapsed.TotalSeconds, 2),
         fullTruncated = full.Truncated,
     });
@@ -123,10 +135,8 @@ foreach (string strategy in strategies)
 }
 
 Console.WriteLine();
-Console.WriteLine("The gap between sweep and full is what rectify-and-retry contributed. It rescues");
-Console.WriteLine("symbols the detector located but could not read, so it earns its cost only where");
-Console.WriteLine("the sweep fell short - which is why the reader escalates to it rather than always");
-Console.WriteLine("running it.");
+Console.WriteLine("Compare no-contrast with full to isolate the added local-contrast passes.");
+Console.WriteLine("Compare sweep with no-contrast to measure rectification and optional prediction.");
 
 if (jsonPath is not null)
 {
@@ -143,10 +153,12 @@ if (jsonPath is not null)
         note = "Counts are distinct QR payloads. Corpus contents are not recorded here: page "
             + "photographs are the user's own and are kept outside version control.",
         corpusImageCount = files.Length,
+        predictNeighbours,
         distinct = strategies.ToDictionary(s => s, s => totals[s].Count),
         seconds = new
         {
             wholePageSweep = Math.Round(seconds["whole-page-sweep"], 2),
+            closerLookNoContrast = Math.Round(seconds["closer-look-no-contrast"], 2),
             fullPipeline = Math.Round(seconds["full-pipeline"], 2),
         },
         images = perImage,

@@ -13,6 +13,14 @@ never replaced or deleted.
 
 ## [Unreleased]
 
+### Improved
+
+- The closer look supplements the original image and blur passes with two
+  local-contrast variants to recover codes with soft edges and print texture.
+  The quick sweep is unchanged. Variants share the existing page time budget
+  and image-size bounds, retain only clean native decodes, and can be disabled
+  with `ImagePolicy.EnhanceContrast`.
+
 ### Added
 
 - Image reader callers can disable equal-size lattice neighbor prediction with

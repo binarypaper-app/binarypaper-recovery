@@ -227,7 +227,7 @@ Ordinary shared CI is not a stable memory benchmark. Record the machine with the
 # Page yield
 
 The conformance vectors are clean synthetic renderings by design, so they cannot answer whether the
-reading pipeline earns its cost on a real photograph. This measures four ways of reading the same
+reading pipeline earns its cost on a real photograph. This measures five ways of reading the same
 images and reports how many distinct codes each recovers:
 
 | Strategy | What it is |
@@ -235,12 +235,12 @@ images and reports how many distinct codes each recovers:
 | `plain` | the image handed to the decoder as it arrived, one read |
 | `plain-both-binarizers` | the same, union of both binarizers |
 | `whole-page-sweep` | the reader's first pass: two blur levels x two binarizers |
-| `full-pipeline` | the sweep plus rectify-and-retry with lattice prediction |
+| `closer-look-no-contrast` | the sweep plus rectify-and-retry and optional lattice prediction |
+| `full-pipeline` | the closer look including its two local-contrast variants |
 
-The gap between the last two is what rectification contributed. It rescues symbols the detector
-located but could not read, so its value tracks how much the detector is struggling rather than how
-hard the page looks — which is why the reader escalates to it only when the sweep has not produced
-enough, rather than always running it.
+The last two isolate the contribution of local contrast processing. Comparing the sweep with the
+no-contrast closer look measures rectification and prediction. The report also records any payloads
+lost relative to the no-contrast run, rather than relying only on total counts.
 
 This tool exists because that gap was once inferred rather than measured. The endpoints were
 compared while two things changed at once, and the expensive stage was credited with a gain that
@@ -249,7 +249,7 @@ belonged to the cheap one. A claim that a stage earns its place should be re-run
 ## Running it
 
 ```bash
-dotnet run --project benchmarks/BinaryPaper.Recovery.PageYield -- <image-directory> --json results.json
+dotnet run --project benchmarks/BinaryPaper.Recovery.PageYield -c Release -- <image-or-directory> --json results.json
 ```
 
 A corpus is committed: [`page-corpus/`](page-corpus/README.md) holds four photographs of a screen
@@ -263,6 +263,9 @@ dotnet run --project benchmarks/BinaryPaper.Recovery.PageYield -- benchmarks/pag
 
 Point it at your own directory instead if you have one. Results are not committed: the JSON records
 counts and timings for one build on one machine, and a stale file of those is worse than none.
+Single image files are accepted too. Add `--no-prediction` to measure an irregular arrangement
+without lattice prediction; the option applies to both closer-look rows. Create the parent directory
+of the JSON output path before running. Default runs retain lattice prediction, as the CLI does.
 
 Numbers vary enormously with capture quality, and that is the finding rather than a nuisance: on a
 corpus where the sweep already reads the page, rectification adds nothing at roughly eight times

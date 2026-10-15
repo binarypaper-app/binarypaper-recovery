@@ -369,6 +369,41 @@ public sealed class PageImageReader(ImagePolicy? policy = null, Action<PageImage
             return symbols;
         }
 
+        if (_policy.EnhanceContrast)
+        {
+            // Soft module edges and print texture can hide a valid code even in an accurately
+            // located crop. Try two local-contrast scales on the original pixels. These binary
+            // planes supplement the ordinary sweep; only clean decoder results are admitted.
+            foreach (var variant in new[] { (Sigma: 1.0, Gain: 2, Threshold: 128), (Sigma: 3.0, Gain: 3, Threshold: 64) })
+            {
+                if (Expired())
+                {
+                    truncated = true;
+                    return symbols;
+                }
+
+                byte[] plane = PageFilter.ContrastBinary(grey, width, height, variant.Sigma, variant.Gain, variant.Threshold);
+                if (Expired())
+                {
+                    truncated = true;
+                    return symbols;
+                }
+
+                using ReaderOptions options = Options(Binarizer.FixedThreshold, returnErrors: false);
+                NativeBarcodeReader.Read(plane, width, height, ImageFormat.Lum, options, barcode =>
+                {
+                    Accept(barcode);
+                    AddCell(cells, barcode);
+                });
+                Report();
+                if (Expired())
+                {
+                    truncated = true;
+                    return symbols;
+                }
+            }
+        }
+
         // A located cell is always tried: something was detected there. A predicted one carries the
         // least texture it must show to be worth trying, set by the decoded symbol it came from.
         List<(Quad Cell, double MinimumTexture)> work = [.. cells.Select(c => (c, 0.0))];
@@ -617,6 +652,19 @@ internal sealed class Quad
 /// </summary>
 internal static class PageFilter
 {
+    /// <summary>Thresholds locally sharpened luminance while leaving the source pixels intact.</summary>
+    public static byte[] ContrastBinary(byte[] source, int width, int height, double sigma, int gain, int threshold)
+    {
+        byte[] plane = Blur(source, width, height, sigma);
+        if (ReferenceEquals(plane, source)) plane = (byte[])source.Clone();
+        for (int i = 0; i < plane.Length; i++)
+        {
+            int enhanced = source[i] + gain * (source[i] - plane[i]);
+            plane[i] = enhanced < threshold ? (byte)0 : (byte)255;
+        }
+        return plane;
+    }
+
     /// <summary>Separable Gaussian blur. <paramref name="sigma"/> of zero returns the input.</summary>
     public static byte[] Blur(byte[] source, int width, int height, double sigma)
     {
@@ -880,7 +928,7 @@ public sealed record ImagePolicy
     public TimeSpan MaxDuration { get; init; } = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// Whether to rectify located symbols and retry them.
+    /// Whether to run the closer look: local contrast variants and located-symbol rectification.
     /// </summary>
     /// <remarks>
     /// <para>This is the expensive half of the pipeline and it is not always worth its price.
@@ -895,6 +943,13 @@ public sealed record ImagePolicy
     /// deliberately chosen.</para>
     /// </remarks>
     public bool RectifySymbols { get; init; } = true;
+
+    /// <summary>Try local-contrast variants during the closer look, before symbol rectification.</summary>
+    /// <remarks>
+    /// Complements the original image and blur passes. Only clean native decodes are returned.
+    /// Has no effect when <see cref="RectifySymbols"/> is false, and shares the same page budget.
+    /// </remarks>
+    public bool EnhanceContrast { get; init; } = true;
 
     /// <summary>Whether rectified symbols may predict positions on an equal-size lattice.</summary>
     /// <remarks>
