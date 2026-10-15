@@ -418,6 +418,11 @@ public sealed class PageImageReader(ImagePolicy? policy = null, Action<PageImage
                     continue;
                 }
 
+                if (!_policy.PredictNeighbours)
+                {
+                    continue;
+                }
+
                 // Only a cell that actually decoded is trusted enough to predict from. Stepping out
                 // from a bad quad would spread its error across the page.
                 double neighbourMinimum = texture * BlankCellTextureFraction;
@@ -875,7 +880,7 @@ public sealed record ImagePolicy
     public TimeSpan MaxDuration { get; init; } = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// Whether to rectify located symbols and retry them, and to predict their lattice neighbours.
+    /// Whether to rectify located symbols and retry them.
     /// </summary>
     /// <remarks>
     /// <para>This is the expensive half of the pipeline and it is not always worth its price.
@@ -890,6 +895,15 @@ public sealed record ImagePolicy
     /// deliberately chosen.</para>
     /// </remarks>
     public bool RectifySymbols { get; init; } = true;
+
+    /// <summary>Whether rectified symbols may predict positions on an equal-size lattice.</summary>
+    /// <remarks>
+    /// Enabled by default for backup pages. Callers reading irregular arrangements or symbols of
+    /// different sizes can disable this search while retaining rectification of actual detections.
+    /// Has no effect when <see cref="RectifySymbols"/> is false. Resource bounds still apply and
+    /// disabling prediction does not itself mark a completed read as truncated.
+    /// </remarks>
+    public bool PredictNeighbours { get; init; } = true;
 
     public static ImagePolicy Default { get; } = new();
 }

@@ -13,6 +13,14 @@ never replaced or deleted.
 
 ## [Unreleased]
 
+### Added
+
+- Image reader callers can disable equal-size lattice neighbor prediction with
+  `ImagePolicy.PredictNeighbours` while retaining rectification of detected
+  symbols. This avoids unnecessary searches on irregular arrangements and mixed
+  symbol sizes. The default and CLI recovery behavior are unchanged; byte, pixel,
+  time and symbol-attempt bounds still apply.
+
 ## [recovery-kit-v1.0.1]
 
 A patch release. Still recovers **capsule wire version 1.0**. No wire meaning changes,

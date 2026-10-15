@@ -19,6 +19,59 @@ namespace BinaryPaper.Recovery.Tests;
 /// </remarks>
 public sealed class DensePageTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void OneDetectedCellFitsOneAttemptOnlyWhenPredictionIsDisabled(bool predict, bool truncated)
+    {
+        byte[] payload = MakePayload(450, 900);
+        (byte[] png, _, _, _) = DensePageRenderer.Render([payload]);
+        byte[] padded = Pad(png, 600);
+        var policy = new ImagePolicy { PredictNeighbours = predict, MaxSymbolAttempts = 1 };
+
+        PageImageResult result = new PageImageReader(policy).Read("one-symbol.png", padded);
+
+        Assert.Equal(truncated, result.Truncated);
+        Assert.Equal(payload, Assert.Single(result.Symbols).Payload);
+    }
+
+    [Fact]
+    public void LocatedOnlyRectificationStillEnforcesTheAttemptLimit()
+    {
+        (byte[] png, _, _, _) = DensePageRenderer.Render([MakePayload(451, 900)]);
+        var policy = new ImagePolicy { PredictNeighbours = false, MaxSymbolAttempts = 0 };
+
+        PageImageResult result = new PageImageReader(policy).Read("one-symbol.png", png);
+
+        Assert.True(result.Truncated);
+        Assert.Single(result.Symbols);
+    }
+
+    [Fact]
+    public void LocatedOnlyRectificationReadsMixedSizesAtIrregularPositions()
+    {
+        byte[][] payloads = [MakePayload(460, 160), MakePayload(461, 512), MakePayload(462, 900)];
+        (int X, int Y)[] positions = [(40, 40), (720, 180), (130, 700)];
+        const int width = 1500, height = 1500;
+        byte[] pixels = new byte[width * height];
+        Array.Fill(pixels, (byte)255);
+        for (int i = 0; i < payloads.Length; i++)
+        {
+            ImageResult symbol = ImageResult.FromMemory(
+                SyntheticPage.Photograph([payloads[i]], tilt: 0.03, blur: 0.7), ColorComponents.Grey);
+            for (int y = 0; y < symbol.Height; y++)
+                Array.Copy(symbol.Data, y * symbol.Width, pixels,
+                    ((positions[i].Y + y) * width) + positions[i].X, symbol.Width);
+        }
+
+        PageImageResult result = new PageImageReader(new ImagePolicy { PredictNeighbours = false })
+            .Read("irregular.png", PngWriter.WriteGrey(pixels, width, height));
+
+        Assert.False(result.Truncated);
+        Assert.Null(result.Failure);
+        Assert.Equal(payloads.Select(Convert.ToHexString).Order(), result.Symbols.Select(s => Convert.ToHexString(s.Payload)).Order());
+    }
+
     [Fact]
     public void TheWholePageStageReadsEverySymbolOfAFullSheet()
     {

@@ -20,14 +20,16 @@ namespace BinaryPaper.Recovery.Tests;
 /// </remarks>
 public sealed class ImageBudgetTests
 {
-    [Fact]
-    public void AnExpiredBudgetReturnsWhatWasDecodedRatherThanFailing()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnExpiredBudgetReturnsWhatWasDecodedRatherThanFailing(bool predict)
     {
         byte[][] payloads = [MakePayload(21, 384), MakePayload(22, 384), MakePayload(23, 384)];
         byte[] page = SyntheticPage.Photograph(payloads, tilt: 0.05, blur: 0.9);
 
         // A budget no real page can meet, so the reader is guaranteed to stop early.
-        var policy = new ImagePolicy { MaxDuration = TimeSpan.FromMilliseconds(1) };
+        var policy = new ImagePolicy { MaxDuration = TimeSpan.FromMilliseconds(1), PredictNeighbours = predict };
         PageImageResult result = new PageImageReader(policy).Read("page.png", page);
 
         Assert.True(result.Truncated);
