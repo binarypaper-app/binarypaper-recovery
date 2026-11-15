@@ -50,7 +50,7 @@ public static class CapsuleRecovery
             }
             catch (RecoveryException ex)
             {
-                rejected.Add(new RejectedFrame(source, ex.CategoryName, ex.Message));
+                rejected.Add(new RejectedFrame(source, ex.CategoryName, ex.Message, ex.RequiresNewerReader));
                 continue;
             }
 
@@ -140,7 +140,10 @@ public static class CapsuleRecovery
     }
 }
 
-public sealed record RejectedFrame(string Source, string Category, string Message);
+/// <summary>A frame dropped during ingest.</summary>
+/// <param name="RequiresNewerReader">The frame declares a newer wire version or an unregistered
+/// identifier; see <see cref="RecoveryException.RequiresNewerReader"/>.</param>
+public sealed record RejectedFrame(string Source, string Category, string Message, bool RequiresNewerReader = false);
 
 public sealed record FrameIngestResult(
     IReadOnlyList<ScanSession> Sessions,

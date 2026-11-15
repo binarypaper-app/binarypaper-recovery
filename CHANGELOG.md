@@ -23,6 +23,16 @@ never replaced or deleted.
 
 ### Added
 
+- `RecoveryException.RequiresNewerReader` and `RejectedFrame.RequiresNewerReader`
+  mark input that declares something newer than this reader implements: a frame
+  wire version above 1.0, an unregistered `erasure_alg`, an unregistered
+  `aead_alg`/`kdf_alg`/`compression_alg`, or a payload manifest version above 1.
+  Applications can tell people to update instead of implying damage. It is a
+  qualifier only: stable categories, stages and exit codes are unchanged, and
+  older versions or illegal combinations of known identifiers stay plain
+  malformation. The CLI prints update guidance alongside such errors. An
+  unregistered `kdf_alg` is now classified before the per-mode combination rules,
+  and the manifest version is read before the version-1 length rule.
 - Image reader callers can disable equal-size lattice neighbor prediction with
   `ImagePolicy.PredictNeighbours` while retaining rectification of detected
   symbols. This avoids unnecessary searches on irregular arrangements and mixed

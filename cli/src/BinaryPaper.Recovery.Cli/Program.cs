@@ -59,6 +59,11 @@ namespace BinaryPaper.Recovery.Cli
             catch (RecoveryException ex)
             {
                 Console.Error.WriteLine($"error [{ex.CategoryName} at {ex.StageName}]: {ex.Message}");
+                if (ex.RequiresNewerReader)
+                {
+                    Console.Error.WriteLine(NewerReaderGuidance);
+                }
+
                 return RecoveryErrors.ExitCode(ex.Category);
             }
             catch (UsageException ex)
@@ -72,6 +77,14 @@ namespace BinaryPaper.Recovery.Cli
                 return RecoveryErrors.ExitCode(RecoveryErrorCategory.IoFailed);
             }
         }
+
+        /// <summary>
+        /// Shown when a backup declares a version or identifier newer than this tool implements, so
+        /// the person updates the tool instead of suspecting their pages.
+        /// </summary>
+        internal const string NewerReaderGuidance =
+            "This backup was made by a newer version of BinaryPaper. Its pages are not damaged: "
+            + "update to the latest recovery tool to restore it.";
 
         /// <summary>The kit version this build reports.</summary>
         /// <remarks>
@@ -130,6 +143,11 @@ namespace BinaryPaper.Recovery.Cli
             if (summaries.Count == 0)
             {
                 Console.Error.WriteLine("error: no readable BinaryPaper frames were found.");
+                if (ingest.Rejected.Any(rejected => rejected.RequiresNewerReader))
+                {
+                    Console.Error.WriteLine(NewerReaderGuidance);
+                }
+
                 return ExitCodes.NoFrames;
             }
 
@@ -238,6 +256,11 @@ namespace BinaryPaper.Recovery.Cli
             if (sessions.Count == 0)
             {
                 Console.Error.WriteLine("error: no readable BinaryPaper frames were found.");
+                if (ingest.Rejected.Any(rejected => rejected.RequiresNewerReader))
+                {
+                    Console.Error.WriteLine(NewerReaderGuidance);
+                }
+
                 return ExitCodes.NoFrames;
             }
 

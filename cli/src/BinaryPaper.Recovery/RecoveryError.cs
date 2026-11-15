@@ -64,13 +64,33 @@ public enum RecoveryErrorCategory
 public sealed class RecoveryException : Exception
 {
     public RecoveryException(RecoveryErrorCategory category, RecoveryStage stage, string message)
+        : this(category, stage, message, requiresNewerReader: false)
+    {
+    }
+
+    public RecoveryException(RecoveryErrorCategory category, RecoveryStage stage, string message, bool requiresNewerReader)
         : base(message)
     {
         Category = category;
         Stage = stage;
+        RequiresNewerReader = requiresNewerReader;
     }
 
     public RecoveryErrorCategory Category { get; }
+
+    /// <summary>
+    /// True when the input declares a version or an algorithm identifier newer than this reader
+    /// implements: a frame wire version above 1.0, an unregistered <c>erasure_alg</c>, an
+    /// unregistered preamble algorithm identifier, or a payload manifest version above 1.
+    /// </summary>
+    /// <remarks>
+    /// <para>This is a qualifier, not a category: the stable category and exit code are
+    /// unchanged. It lets an application tell a person "this backup needs a newer recovery tool"
+    /// instead of implying their pages are damaged, which would send them looking for a problem
+    /// that is not there. Known identifiers in an illegal combination, and versions older than
+    /// the supported one, are plain malformation and leave this false.</para>
+    /// </remarks>
+    public bool RequiresNewerReader { get; }
 
     public RecoveryStage Stage { get; }
 

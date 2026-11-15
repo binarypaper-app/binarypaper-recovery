@@ -332,10 +332,12 @@ public static class PayloadPackage
 
     private static (bool IsTextNote, string DisplayName) ParseManifest(byte[] bytes)
     {
-        if (bytes.Length < 8)
+        // Magic and version are read before the version-1 length rule, so a later version with a
+        // different layout is still recognised as a later version.
+        if (bytes.Length < 5)
         {
             throw Package(RecoveryErrorCategory.PackageManifestInvalid,
-                $"Manifest is {bytes.Length} bytes; the fixed header alone is 8.");
+                $"Manifest is {bytes.Length} bytes; magic and version alone are 5.");
         }
 
         if (bytes[0] != (byte)'B' || bytes[1] != (byte)'P' || bytes[2] != (byte)'M' || bytes[3] != (byte)'F')
@@ -345,8 +347,18 @@ public static class PayloadPackage
 
         if (bytes[4] != ManifestVersion)
         {
+            // A later manifest version describes contents this reader cannot interpret. It must be
+            // refused, never read as a file tree, and reported as needing a newer reader rather
+            // than as damage. Version 0 was never written and is plain malformation.
             throw Package(RecoveryErrorCategory.PackageManifestInvalid,
-                $"Unsupported manifest version {bytes[4]}.");
+                $"Unsupported manifest version {bytes[4]}; this tool reads version {ManifestVersion}.",
+                requiresNewerReader: bytes[4] > ManifestVersion);
+        }
+
+        if (bytes.Length < 8)
+        {
+            throw Package(RecoveryErrorCategory.PackageManifestInvalid,
+                $"Manifest is {bytes.Length} bytes; the fixed header alone is 8.");
         }
 
         byte isTextNote = bytes[5];
@@ -382,6 +394,6 @@ public static class PayloadPackage
         return (isTextNote == 0x01, displayName);
     }
 
-    private static RecoveryException Package(RecoveryErrorCategory category, string message) =>
-        new(category, RecoveryStage.Package, message);
+    private static RecoveryException Package(RecoveryErrorCategory category, string message, bool requiresNewerReader = false) =>
+        new(category, RecoveryStage.Package, message, requiresNewerReader);
 }

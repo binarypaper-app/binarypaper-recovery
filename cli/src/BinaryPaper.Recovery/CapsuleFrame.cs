@@ -151,16 +151,21 @@ public sealed record CapsuleFrame
         byte minor = bytes[5];
         if (major != SupportedFormatMajor || minor != SupportedFormatMinor)
         {
+            // Only a version above the supported one can be helped by a newer reader; the
+            // pre-stable 0.x prototypes are rejected by every stable reader.
+            bool newer = major > SupportedFormatMajor
+                || (major == SupportedFormatMajor && minor > SupportedFormatMinor);
             throw Frame(RecoveryErrorCategory.FrameUnsupportedVersion,
                 $"Unsupported capsule wire version {major}.{minor}; this tool recovers "
-                + $"{SupportedFormatMajor}.{SupportedFormatMinor}.");
+                + $"{SupportedFormatMajor}.{SupportedFormatMinor}.",
+                requiresNewerReader: newer);
         }
 
         byte erasureAlg = bytes[6];
         if (erasureAlg is not (ErasureAlgReedSolomon or ErasureAlgLdpc))
         {
             throw Frame(RecoveryErrorCategory.FrameUnsupportedAlgorithm,
-                $"Unsupported erasure_alg {erasureAlg}.");
+                $"Unsupported erasure_alg {erasureAlg}.", requiresNewerReader: true);
         }
 
         byte[] capsuleId = bytes.Slice(7, CapsuleIdLength).ToArray();
@@ -230,6 +235,6 @@ public sealed record CapsuleFrame
         };
     }
 
-    private static RecoveryException Frame(RecoveryErrorCategory category, string message) =>
-        new(category, RecoveryStage.Frame, message);
+    private static RecoveryException Frame(RecoveryErrorCategory category, string message, bool requiresNewerReader = false) =>
+        new(category, RecoveryStage.Frame, message, requiresNewerReader);
 }

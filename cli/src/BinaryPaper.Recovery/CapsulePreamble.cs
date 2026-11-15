@@ -85,13 +85,23 @@ public sealed record CapsulePreamble
 
         if (aead is not (AeadNone or AeadAesGcm))
         {
-            throw Preamble(RecoveryErrorCategory.PreambleInvalidAlgorithm, $"Unsupported aead_alg {aead}.");
+            throw Preamble(RecoveryErrorCategory.PreambleInvalidAlgorithm, $"Unsupported aead_alg {aead}.",
+                requiresNewerReader: true);
+        }
+
+        // An unregistered kdf_alg is unknown, not merely mis-combined: classify it here, before
+        // the per-mode combination rules in Validate would report it as an illegal pairing.
+        if (kdf is not (KdfNone or KdfArgon2id))
+        {
+            throw Preamble(RecoveryErrorCategory.PreambleInvalidAlgorithm, $"Unsupported kdf_alg {kdf}.",
+                requiresNewerReader: true);
         }
 
         if (compression is not (CompressionNone or CompressionLzma))
         {
             throw Preamble(RecoveryErrorCategory.PreambleInvalidAlgorithm,
-                $"Unsupported compression_alg {compression}; only 0 (stored) and 1 (LZMA) exist.");
+                $"Unsupported compression_alg {compression}; only 0 (stored) and 1 (LZMA) exist.",
+                requiresNewerReader: true);
         }
 
         // Declared lengths are bounds-checked against the bytes actually held before any of them is
@@ -234,6 +244,6 @@ public sealed record CapsulePreamble
         return storedPayload.Slice(HeaderLength, (int)BodyLength).ToArray();
     }
 
-    private static RecoveryException Preamble(RecoveryErrorCategory category, string message) =>
-        new(category, RecoveryStage.Preamble, message);
+    private static RecoveryException Preamble(RecoveryErrorCategory category, string message, bool requiresNewerReader = false) =>
+        new(category, RecoveryStage.Preamble, message, requiresNewerReader);
 }
