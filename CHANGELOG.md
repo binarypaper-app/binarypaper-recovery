@@ -13,6 +13,12 @@ never replaced or deleted.
 
 ## [Unreleased]
 
+### Clarified
+
+- Erratum E-1.0-001: the values of the padding bytes after `preamble + body` are
+  unspecified. Creators should fill them with secure random bytes; readers discard
+  them, so zero-filled capsules remain valid. No reader behavior changes.
+
 ### Improved
 
 - The closer look supplements the original image and blur passes with two

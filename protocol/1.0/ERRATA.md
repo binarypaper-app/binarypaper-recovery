@@ -44,8 +44,32 @@ anything. Usually "none — conforming implementations already behave this way."
 
 ## Entries
 
-*None.*
+The text was frozen at the `recovery-kit-v1.0.0` tag; from that point a defect is
+recorded here rather than being corrected in [SPEC.md](SPEC.md) directly.
 
-No erratum has been recorded against Capsule Protocol 1.0. The text was frozen at the
-`recovery-kit-v1.0.0` tag; from that point a defect is recorded above rather than being
-corrected in [SPEC.md](SPEC.md) directly.
+### E-1.0-001 — padding content is not constrained
+
+Reported:   2026-11-26
+Applies to: `recovery-kit-v1.0.0`, `recovery-kit-v1.0.1`
+Class:      clarification
+Section:    2, 3, and 8.1
+
+**Text as published.** The stored payload is "zero-padded to `K × S`". Section 8.1
+shows `0x00` fill and says that bytes after `preamble + body` up to `K × S` "are zero
+padding and MUST be discarded".
+
+**Problem.** The wording describes what early writers put in these bytes as if it were
+a property a reader could rely on. No validation rule inspects them, and recovery does
+not depend on their values.
+
+**Corrected reading.** Bytes after `preamble + body` up to `K × S` are padding. Their
+values are unspecified: a reader MUST discard them and MUST NOT reject a capsule
+because of what they contain. As writer behavior, a creator SHOULD fill them from a
+cryptographically secure random generator, so that a long constant run does not print
+as a conspicuously patterned QR code. Zero-filled capsules remain valid. In either
+case the padding is part of the source symbols, so repair symbols are computed over
+the bytes actually written. It is covered by neither the AES-GCM tag nor the
+plaintext digest.
+
+**Implementation impact.** None — conforming implementations already discard these
+bytes without inspecting them.
