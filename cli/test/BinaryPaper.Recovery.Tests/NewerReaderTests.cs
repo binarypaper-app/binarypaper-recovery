@@ -82,26 +82,49 @@ public sealed class NewerReaderTests
     }
 
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(255, true)]
-    [InlineData(0, false)]
-    public void ManifestVersionQualifiesOnlyLaterVersions(byte version, bool newer)
+    [InlineData(3, RecoveryErrorCategory.PackageUnsupportedManifestVersion, true)]
+    [InlineData(255, RecoveryErrorCategory.PackageUnsupportedManifestVersion, true)]
+    [InlineData(0, RecoveryErrorCategory.PackageManifestInvalid, false)]
+    // Version 2 is read now: a version 1 layout under a version 2 header is malformed, not newer.
+    [InlineData(2, RecoveryErrorCategory.PackageManifestInvalid, false)]
+    public void ManifestVersionQualifiesOnlyLaterVersions(byte version, RecoveryErrorCategory category, bool newer)
     {
         RecoveryException ex = Assert.Throws<RecoveryException>(
             () => PayloadPackage.Parse(BuildPackage(Manifest(version), ("note.txt", "hi"u8.ToArray()))));
-        Assert.Equal(RecoveryErrorCategory.PackageManifestInvalid, ex.Category);
+        Assert.Equal(category, ex.Category);
         Assert.Equal(newer, ex.RequiresNewerReader);
     }
 
     [Fact]
     public void ALaterManifestWithAShorterLayoutIsStillALaterVersion()
     {
-        // A later version need not keep the version-1 fixed header; magic + version must suffice.
-        byte[] manifest = [(byte)'B', (byte)'P', (byte)'M', (byte)'F', 2];
+        // A later version need not keep any earlier fixed header; magic + version must suffice.
+        byte[] manifest = [(byte)'B', (byte)'P', (byte)'M', (byte)'F', 3];
 
         RecoveryException ex = Assert.Throws<RecoveryException>(
             () => PayloadPackage.Parse(BuildPackage(manifest, ("files/a.txt", "a"u8.ToArray()))));
+        Assert.Equal(RecoveryErrorCategory.PackageUnsupportedManifestVersion, ex.Category);
         Assert.True(ex.RequiresNewerReader);
+    }
+
+    [Fact]
+    public void ALaterVersionIsRecognisedBeforeAnyEntryRule()
+    {
+        // A later version's layout is unknown, so its entries are not judged by this reader's
+        // rules: a directory entry or a deflated entry must not turn "newer" into "damaged".
+        byte[] manifest = [(byte)'B', (byte)'P', (byte)'M', (byte)'F', 3];
+        using var memory = new MemoryStream();
+        using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true, Encoding.UTF8))
+        {
+            Add(zip, PayloadPackage.ManifestEntryName, manifest);
+            zip.CreateEntry("contacts/");
+            ZipArchiveEntry deflated = zip.CreateEntry("contacts/a.vcf", CompressionLevel.Optimal);
+            using Stream stream = deflated.Open();
+            stream.Write(new byte[512]);
+        }
+
+        RecoveryException ex = Assert.Throws<RecoveryException>(() => PayloadPackage.Parse(memory.ToArray()));
+        Assert.Equal(RecoveryErrorCategory.PackageUnsupportedManifestVersion, ex.Category);
     }
 
     [Fact]

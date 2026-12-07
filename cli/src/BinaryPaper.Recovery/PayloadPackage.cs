@@ -16,11 +16,30 @@ public enum PayloadKind
 
 public sealed record PayloadEntry(string Path, byte[] Bytes);
 
+/// <summary>The validated contents of a payload package.</summary>
+/// <param name="Kind">For manifest version 1, what was stored. For version 2, the shape of the
+/// <b>files</b> component only (<see cref="PayloadKind.SingleFile"/> or
+/// <see cref="PayloadKind.FileTree"/>); the note is in <paramref name="TextNote"/>.</param>
+/// <param name="DisplayName">The manifest's display name. Untrusted text, never a path.</param>
+/// <param name="Entries">Version 1: every content entry. Version 2: the user files only, with the
+/// <c>files/</c> prefix removed, in UTF-8 byte order.</param>
+/// <param name="TextNote">The note text: the whole content of a version 1 text note, or the note
+/// that accompanies the files in version 2.</param>
+/// <param name="ManifestVersion">The payload manifest version that was read: 1 or 2.</param>
 public sealed record RestoredContent(
     PayloadKind Kind,
     string DisplayName,
     IReadOnlyList<PayloadEntry> Entries,
-    string? TextNote);
+    string? TextNote,
+    int ManifestVersion = 1)
+{
+    /// <summary>
+    /// True for a version 2 backup that holds files <b>and</b> a note. A caller that presents only
+    /// <see cref="Entries"/> would silently lose the note, so both components must be shown or
+    /// saved before a restore is reported as successful.
+    /// </summary>
+    public bool HasFilesAndNote => ManifestVersion >= 2;
+}
 
 /// <summary>
 /// The ZIP payload package and its <c>BPMF</c> manifest. SPEC.md section 10.6.
@@ -38,11 +57,77 @@ public static class PayloadPackage
     public const string ManifestEntryName = "binarypaper-manifest.bin";
     private const string ManifestMagic = "BPMF";
     private const byte ManifestVersion = 1;
+
+    /// <summary>The highest payload manifest version this reader implements.</summary>
+    public const byte HighestManifestVersion = PayloadPackageV2.Version;
     private const ushort StoredMethod = 0;
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     public static RestoredContent Parse(byte[] packageBytes)
+    {
+        // Stage 10 reads the manifest's magic and version before any version-specific rule, then
+        // dispatches. Version 1 keeps its frozen reader below, unchanged, including the order in
+        // which it reports a package with several defects; anything this pre-read cannot settle
+        // (no single readable manifest, bad magic, version 0) falls through to it as before.
+        if (TryPeekManifest(packageBytes, out List<RawZipEntry>? raw, out byte[]? manifest))
+        {
+            byte version = manifest[4];
+            if (version > HighestManifestVersion)
+            {
+                throw Package(RecoveryErrorCategory.PackageUnsupportedManifestVersion,
+                    $"Unsupported manifest version {version}; this tool reads versions 1 to {HighestManifestVersion}.",
+                    requiresNewerReader: true);
+            }
+
+            if (version == PayloadPackageV2.Version)
+            {
+                return PayloadPackageV2.Parse(packageBytes, raw, manifest);
+            }
+        }
+
+        return ParseVersion1(packageBytes);
+    }
+
+    /// <summary>
+    /// Finds the single manifest entry by its exact name bytes and returns its bytes when they
+    /// carry the <c>BPMF</c> magic and a version. Never throws: any doubt leaves the decision to
+    /// the version 1 reader, whose behavior is frozen.
+    /// </summary>
+    private static bool TryPeekManifest(
+        byte[] packageBytes,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out List<RawZipEntry>? entries,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out byte[]? manifest)
+    {
+        entries = null;
+        manifest = null;
+        try
+        {
+            List<RawZipEntry> raw = RawZipDirectory.Read(packageBytes);
+            byte[] name = Encoding.UTF8.GetBytes(ManifestEntryName);
+            List<RawZipEntry> matches = raw.Where(e => e.NameBytes.AsSpan().SequenceEqual(name)).ToList();
+            if (matches.Count != 1 || matches[0].Method != StoredMethod)
+            {
+                return false;
+            }
+
+            byte[] bytes = RawZipDirectory.ReadStored(packageBytes, matches[0], ManifestEntryName);
+            if (bytes.Length < 5 || !bytes.AsSpan(0, 4).SequenceEqual("BPMF"u8) || bytes[4] <= ManifestVersion)
+            {
+                return false;
+            }
+
+            entries = raw;
+            manifest = bytes;
+            return true;
+        }
+        catch (RecoveryException)
+        {
+            return false;
+        }
+    }
+
+    private static RestoredContent ParseVersion1(byte[] packageBytes)
     {
         Dictionary<string, ushort> methods = ReadCentralDirectoryMethods(packageBytes);
 
@@ -188,7 +273,7 @@ public static class PayloadPackage
     /// distinct declared paths collide, so what should have been a rejection silently becomes a
     /// duplicate that overwrites the first entry.
     /// </remarks>
-    private static string ValidatePath(string path)
+    internal static string ValidatePath(string path)
     {
         if (string.IsNullOrEmpty(path))
         {
@@ -347,12 +432,15 @@ public static class PayloadPackage
 
         if (bytes[4] != ManifestVersion)
         {
-            // A later manifest version describes contents this reader cannot interpret. It must be
-            // refused, never read as a file tree, and reported as needing a newer reader rather
-            // than as damage. Version 0 was never written and is plain malformation.
-            throw Package(RecoveryErrorCategory.PackageManifestInvalid,
-                $"Unsupported manifest version {bytes[4]}; this tool reads version {ManifestVersion}.",
-                requiresNewerReader: bytes[4] > ManifestVersion);
+            // Versions 2 and later are dispatched before this reader runs whenever their manifest
+            // can be read on its own. One that reaches here sits in a package the version 1 rules
+            // already rejected for something else, or is version 0, which was never written and
+            // is plain malformation.
+            bool newer = bytes[4] > HighestManifestVersion;
+            throw Package(
+                newer ? RecoveryErrorCategory.PackageUnsupportedManifestVersion : RecoveryErrorCategory.PackageManifestInvalid,
+                $"Unsupported manifest version {bytes[4]}; this tool reads version {ManifestVersion} here.",
+                requiresNewerReader: newer);
         }
 
         if (bytes.Length < 8)

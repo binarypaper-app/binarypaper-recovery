@@ -54,7 +54,17 @@ public enum RecoveryErrorCategory
     PackageInvalidEntry,
     PackageManifestInvalid,
     OutputUnsafeDestination,
-    IoFailed
+    IoFailed,
+
+    // Appended rather than placed beside the other package categories so that the numeric value
+    // of every earlier member is unchanged for callers that stored or compared it.
+
+    /// <summary>
+    /// The manifest has valid <c>BPMF</c> magic but a version above the highest this reader
+    /// implements. The backup is newer than the reader, not damaged; it always carries
+    /// <see cref="RecoveryException.RequiresNewerReader"/>.
+    /// </summary>
+    PackageUnsupportedManifestVersion
 }
 
 /// <summary>
@@ -81,7 +91,8 @@ public sealed class RecoveryException : Exception
     /// <summary>
     /// True when the input declares a version or an algorithm identifier newer than this reader
     /// implements: a frame wire version above 1.0, an unregistered <c>erasure_alg</c>, an
-    /// unregistered preamble algorithm identifier, or a payload manifest version above 1.
+    /// unregistered preamble algorithm identifier, or a payload manifest version above the highest
+    /// this reader implements (2).
     /// </summary>
     /// <remarks>
     /// <para>This is a qualifier, not a category: the stable category and exit code are
@@ -127,6 +138,7 @@ public static class RecoveryErrors
         RecoveryErrorCategory.PackageMalformed => "package.malformed",
         RecoveryErrorCategory.PackageInvalidEntry => "package.invalid-entry",
         RecoveryErrorCategory.PackageManifestInvalid => "package.manifest-invalid",
+        RecoveryErrorCategory.PackageUnsupportedManifestVersion => "package.unsupported-manifest-version",
         RecoveryErrorCategory.OutputUnsafeDestination => "output.unsafe-destination",
         RecoveryErrorCategory.IoFailed => "io.failed",
         _ => throw new ArgumentOutOfRangeException(nameof(category))
@@ -179,6 +191,11 @@ public static class RecoveryErrors
         RecoveryErrorCategory.PackageMalformed => 50,
         RecoveryErrorCategory.PackageInvalidEntry => 50,
         RecoveryErrorCategory.PackageManifestInvalid => 50,
+
+        // Shares the package family code with package.manifest-invalid until a public recovery
+        // contract release assigns it its own. Scripts that branch on 50 keep working; the
+        // category name and the update guidance tell the two apart.
+        RecoveryErrorCategory.PackageUnsupportedManifestVersion => 50,
 
         RecoveryErrorCategory.OutputUnsafeDestination => 51,
         RecoveryErrorCategory.IoFailed => 60,

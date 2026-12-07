@@ -29,10 +29,29 @@ never replaced or deleted.
 
 ### Added
 
+- Reads payload manifest version 2 (draft): a backup that holds files **and** one text
+  note. The package is closed: the manifest, one `note.txt`, and user files under the exact
+  prefix `files/`; reserved names match by exact bytes. Manifest grammar, entry rules
+  (judged on the raw ZIP central directory, so a `\` or a duplicated name cannot be hidden by
+  a ZIP library), layout and note UTF-8 are checked in that order before anything is
+  presented. `RestoredContent` gains `ManifestVersion` and `HasFilesAndNote`; for version 2,
+  `Entries` holds the files without their `files/` prefix and `TextNote` the note. A caller
+  that shows only `Entries` would drop the note, so applications must present both. The CLI
+  writes `note.txt` and a `files/` folder. Version 1 parsing is unchanged.
+- New stage-10 category `package.unsupported-manifest-version` for a manifest version above
+  2. It always carries `RequiresNewerReader` and keeps exit code 50 until a recovery contract
+  release assigns it a code of its own. The enum member is appended, so existing members keep
+  their numeric values. Manifest version 2 itself is no longer reported as needing a newer
+  reader.
+- Output never overwrites a recovered file: names that clash after Unicode NFC normalization
+  and case folding get a ` (2)` suffix and are reported, and the `RECOVERED.txt` sidecar
+  moves aside rather than replace a recovered file of that name. Previously the second of two
+  such entries silently replaced the first on case-insensitive file systems.
 - `RecoveryException.RequiresNewerReader` and `RejectedFrame.RequiresNewerReader`
   mark input that declares something newer than this reader implements: a frame
   wire version above 1.0, an unregistered `erasure_alg`, an unregistered
-  `aead_alg`/`kdf_alg`/`compression_alg`, or a payload manifest version above 1.
+  `aead_alg`/`kdf_alg`/`compression_alg`, or a payload manifest version above the highest
+  this reader implements.
   Applications can tell people to update instead of implying damage. It is a
   qualifier only: stable categories, stages and exit codes are unchanged, and
   older versions or illegal combinations of known identifiers stay plain

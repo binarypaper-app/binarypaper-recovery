@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 1,
+  "spec": "docs/protocol/payload-manifest-v2.md",
+  "manifestEncodings": [
+    {
+      "id": "bundle",
+      "displayName": "bundle",
+      "hex": "42504d4602020102000662756e646c65"
+    },
+    {
+      "id": "single-file",
+      "displayName": "report.txt",
+      "hex": "42504d4602020102000a7265706f72742e747874"
+    },
+    {
+      "id": "non-ascii",
+      "displayName": "Überblick 日本",
+      "hex": "42504d46020201020011c39c626572626c69636b20e697a5e69cac"
+    }
+  ],
+  "positive": [
+    {
+      "id": "single-file",
+      "description": "One file plus a note.",
+      "path": "positive/single-file.zip",
+      "length": 409,
+      "sha256": "3cc40cd07f3a24d08fa54a939b43d13fc2e1aae8e8e0b02150adae4bb4ce6be2",
+      "expect": {
+        "result": "ok",
+        "manifestVersion": 2,
+        "displayName": "report.txt",
+        "note": {
+          "text": "Recovery codes:\n1234-5678\n",
+          "sha256": "303cfe91b07e56a671f245583d364080be087857cbb93ef09af698df3ca3bfe1"
+        },
+        "files": {
+          "kind": "single-file",
+          "entries": [
+            {
+              "path": "report.txt",
+              "length": 17,
+              "sha256": "7963fca1db03d266a23e07389d2e5c14daf332b960300f39db337b8fbbd53a78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "folder-tree",
+      "description": "One folder (nested) plus a note.",
+      "path": "positive/folder-tree.zip",
+      "length": 775,
+      "sha256": "48f84980123af461b2297fe1bf14eae6a1e6ad5d09ac10568de8fcde8b01978d",
+      "expect": {
+        "result": "ok",
+        "manifestVersion": 2,
+        "displayName": "Project",
+        "note": {
+          "text": "Recovery codes:\n1234-5678\n",
+          "sha256": "303cfe91b07e56a671f245583d364080be087857cbb93ef09af698df3ca3bfe1"
+        },
+        "files": {
+          "kind": "file-tree",
+          "entries": [
+            {
+              "path": "Project/a.txt",
+              "length": 2,
+              "sha256": "87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
+            },
+            {
+              "path": "Project/sub/b.bin",
+              "length": 256,
+              "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "multi-selection",
+      "description": "A file and a folder selected together plus a note.",
+      "path": "positive/multi-selection.zip",
+      "length": 560,
+      "sha256": "44660ff1c6849f911ff74fddcf7e504308f4e4512e4d199fcf35b224ba06af9e",
+      "expect": {
+        "result": "ok",
+        "manifestVersion": 2,
+        "displayName": "bundle",
+        "note": {
+          "text": "Recovery codes:\n1234-5678\n",
+          "sha256": "303cfe91b07e56a671f245583d364080be087857cbb93ef09af698df3ca3bfe1"
+        },
+        "files": {
+          "kind": "file-tree",
+          "entries": [
+            {
+              "path": "Photos/x.jpg",
+              "length": 64,
+              "sha256": "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108"
+            },
+            {
+              "path": "a.txt",
+              "length": 6,
+              "sha256": "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "name-variants",
+      "description": "Case and NFC/NFD variants are distinct entries, never errors (D7); non-ASCII note with CRLF.",
+      "path": "positive/name-variants.zip",
+      "length": 854,
+      "sha256": "0479a75dee7773aa961c404cc9d3389ac1704c70f90f03fc4c4bb83840b6e049",
+      "expect": {
+        "result": "ok",
+        "manifestVersion": 2,
+        "displayName": "bundle",
+        "note": {
+          "text": "Café ☕\r\nZeile 2 🔒\r\n",
+          "sha256": "ff82e709449d33d2e31911b1a9ca0611b199eac9b8fcf4b74563ca523c314b55"
+        },
+        "files": {
+          "kind": "file-tree",
+          "entries": [
+            {
+              "path": "README.txt",
+              "length": 1,
+              "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+            },
+            {
+              "path": "Readme.txt",
+              "length": 1,
+              "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+            },
+            {
+              "path": "naïve.txt",
+              "length": 3,
+              "sha256": "df7353de1c454ee3ce46ede1f61a0a89aeb6310f6814e325b0cf7ec5bfadad80"
+            },
+            {
+              "path": "naïve.txt",
+              "length": 3,
+              "sha256": "8c8a7a3c5ef6f3ecc78042144c3744a4ac87b52477d2ee847c78cf0e5d422a25"
+            },
+            {
+              "path": "Überblick/日本.txt",
+              "length": 3,
+              "sha256": "a875bed89364302fb6f5a5a783899015d4e285f54a9a9660a97654d33c0f428f"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "whitespace-note",
+      "description": "Readers accept a whitespace-only note (writers must not write one).",
+      "path": "positive/whitespace-note.zip",
+      "length": 387,
+      "sha256": "626299ddf809d73b431d463a325b7c928fbc86e5f5b2130cf0e78c98853a41b2",
+      "expect": {
+        "result": "ok",
+        "manifestVersion": 2,
+        "displayName": "report.txt",
+        "note": {
+          "text": "  \n\t",
+          "sha256": "6a60074f6bbb8bf4be7b6784eff960fa7949e7ecaf4e72806a9acda738d30be8"
+        },
+        "files": {
+          "kind": "single-file",
+          "entries": [
+            {
+              "path": "report.txt",
+              "length": 17,
+              "sha256": "7963fca1db03d266a23e07389d2e5c14daf332b960300f39db337b8fbbd53a78"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lookalike-inside-files",
+      "description": "Names resembling reserved ones are ordinary user files under files/.",
+      "path": "positive/lookalike-inside-files.zip",
+      "length": 675,
+      "sha256": "d2af9644c32ee899ea29ee752c26ee828b5111671c3f4f9feca923959bac18ba",
+      "expect": {
+        "result": "ok",
+        "manifestVersion": 2,
+        "displayName": "bundle",
+        "note": {
+          "text": "Recovery codes:\n1234-5678\n",
+          "sha256": "303cfe91b07e56a671f245583d364080be087857cbb93ef09af698df3ca3bfe1"
+        },
+        "files": {
+          "kind": "file-tree",
+          "entries": [
+            {
+              "path": "binarypaper-manifest.bin",
+              "length": 9,
+              "sha256": "a6a0ddedce200c319ce73a9601a33ea35498306392b0b7dbf8e8d476e97d7813"
+            },
+            {
+              "path": "files/x",
+              "length": 19,
+              "sha256": "06ee825e8a9b22e652baedb644d2a76bb2a043febf4349e51086b887828012de"
+            },
+            {
+              "path": "note.txt",
+              "length": 25,
+              "sha256": "51593af13878719a39c481c590a69625ad3cab696d504276322c5b2710332fbf"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "negative": [
+    {
+      "id": "version-3",
+      "description": "Manifest version above 2.",
+      "path": "negative/version-3.zip",
+      "length": 405,
+      "sha256": "56ddac23e07ef81a881204365b8ae2ad316158f6f8ca0fc50c902d0df4cb19ee",
+      "expect": {
+        "result": "error",
+        "category": "package.unsupported-manifest-version"
+      }
+    },
+    {
+      "id": "version-255",
+      "description": "Manifest version 255.",
+      "path": "negative/version-255.zip",
+      "length": 405,
+      "sha256": "2d2e9a45417e4f0225888b42f1ad003b0b00a0e34b1f9baa9a6da033e53e662f",
+      "expect": {
+        "result": "error",
+        "category": "package.unsupported-manifest-version"
+      }
+    },
+    {
+      "id": "version-0",
+      "description": "Manifest version 0 is malformed, not newer.",
+      "path": "negative/version-0.zip",
+      "length": 405,
+      "sha256": "06ed58a2ab1f808bf5242fdbcd8d2d2eda7fffc89c67889482a3636548eddffb",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "bad-magic",
+      "description": "Manifest magic is not BPMF.",
+      "path": "negative/bad-magic.zip",
+      "length": 405,
+      "sha256": "96def4f6e6a7475ff1bf57b6426cd157b6493dadf9c03bbd835305121150b944",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "truncated",
+      "description": "Manifest cut inside display_name.",
+      "path": "negative/truncated.zip",
+      "length": 403,
+      "sha256": "fa917b87bd91aa890d58e126c3f2b45f27d08e183b0be7e4bac79488615496ab",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "trailing-bytes",
+      "description": "Bytes after display_name.",
+      "path": "negative/trailing-bytes.zip",
+      "length": 406,
+      "sha256": "92a066d5ec44a114d1de26c82c59e502edc84d09ff5b007b5b2099b1fb01acdf",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "count-1",
+      "description": "Only one component listed.",
+      "path": "negative/count-1.zip",
+      "length": 404,
+      "sha256": "d348f11eb9448e9b6aab4291c20ad62a2647b5422c2a01ecfe5a1c728a07370d",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "count-3",
+      "description": "Three components listed.",
+      "path": "negative/count-3.zip",
+      "length": 406,
+      "sha256": "ef00e8cfade5a7f1cb9a697236560ee17dda9be4023b8c5cea43192125d43a76",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "count-mismatch",
+      "description": "component_count says 3 but two IDs follow (rest misparsed).",
+      "path": "negative/count-mismatch.zip",
+      "length": 405,
+      "sha256": "a42d835561787545175962ce0699e213336d5f20405408d484b71ac033fd2380",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "unregistered-type",
+      "description": "Type 0x03 is not registered in v2.",
+      "path": "negative/unregistered-type.zip",
+      "length": 405,
+      "sha256": "71592bd0915776e208c8d5c6c4df80b78a4259846d8bff915a58b854ea75dbe2",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "zero-type",
+      "description": "Type 0x00 is not registered.",
+      "path": "negative/zero-type.zip",
+      "length": 405,
+      "sha256": "a44d54c9077da3ead33678dfd07600811f0699051ff4526cdfbd2bc2e845e12b",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "duplicated-type",
+      "description": "Files listed twice.",
+      "path": "negative/duplicated-type.zip",
+      "length": 405,
+      "sha256": "9e05207da16cca0adffcb67750b2e80cc8c6466e4ecf9ae63afe6a1f77d4b406",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "unordered-types",
+      "description": "Type IDs not ascending.",
+      "path": "negative/unordered-types.zip",
+      "length": 405,
+      "sha256": "13f16210362e7d0686c721d8c0381242bace6dbf705946f374d17154e509dd29",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "empty-display-name",
+      "description": "display_name_len = 0.",
+      "path": "negative/empty-display-name.zip",
+      "length": 399,
+      "sha256": "1ce39758453dc7b82adf711a94c8fb829bcbdf0e20ab071d6e0351853f392b4b",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "whitespace-display-name",
+      "description": "display_name is whitespace only.",
+      "path": "negative/whitespace-display-name.zip",
+      "length": 401,
+      "sha256": "36e01cb861ec4ab062de497e10f215c1254f4ab689210c3bb3d97fc0411048c8",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "invalid-utf8-display-name",
+      "description": "display_name is not UTF-8.",
+      "path": "negative/invalid-utf8-display-name.zip",
+      "length": 401,
+      "sha256": "e5f2557fdacd57eab1c616da2eca2e3466b854ccd0182b0f53bfd57e708dc179",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "missing-manifest",
+      "description": "No manifest entry.",
+      "path": "negative/missing-manifest.zip",
+      "length": 265,
+      "sha256": "af602a41238ccf723f8787ab7f79f233c0e147aaafeff163a2d61d60f1901994",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "duplicate-manifest",
+      "description": "Two manifest entries.",
+      "path": "negative/duplicate-manifest.zip",
+      "length": 545,
+      "sha256": "cadbe4623b7d9a1907215ad5a2df9ae73e72a1bfb3f28328f3744b36f0e3c0d8",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "missing-note",
+      "description": "Manifest lists the note but note.txt is absent.",
+      "path": "negative/missing-note.zip",
+      "length": 287,
+      "sha256": "99e964209e99b66927a91d74309c659ab1fa508f2f075fb36b06b314e7869fd9",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "missing-files",
+      "description": "Manifest lists files but no files/ entry exists.",
+      "path": "negative/missing-files.zip",
+      "length": 280,
+      "sha256": "3edfed464bba1ce6203a1e8a3b36dd0c51c063c70fceb4f1fc06b425a8b75e20",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "note-case-lookalike",
+      "description": "NOTE.TXT instead of note.txt.",
+      "path": "negative/note-case-lookalike.zip",
+      "length": 380,
+      "sha256": "e022c25bff5af0401af7a99b38ade8fa2200a3b1cbe7d3bbecce14aa0f5a8b67",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "extra-note-lookalike",
+      "description": "Extra NOTE.TXT beside note.txt is unlisted.",
+      "path": "negative/extra-note-lookalike.zip",
+      "length": 498,
+      "sha256": "61fb7b250ba3c9280d4d5fea9dae52318ee4404701a7ef5c573ab9b8973d1a41",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "files-case-lookalike",
+      "description": "Extra Files/x.txt is unlisted.",
+      "path": "negative/files-case-lookalike.zip",
+      "length": 504,
+      "sha256": "15c2cc91a3ee0630ac9b3fd1cb2adbda17cc0d964b680b98fec49bc04005f57f",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "bare-files-entry",
+      "description": "A root file named 'files' is unlisted.",
+      "path": "negative/bare-files-entry.zip",
+      "length": 492,
+      "sha256": "2aa5653605c4cdaa8a0e55d0974bd8c4f9d27ce52bc32b3286f86ff3d27be266",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "root-user-file",
+      "description": "A user file at the root is unlisted in v2.",
+      "path": "negative/root-user-file.zip",
+      "length": 518,
+      "sha256": "a49761808857b0bb94c8a3cf739dfdb994e6ec897ad8d47b627412c65e3a2197",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "contents-index",
+      "description": "A second contents index is forbidden.",
+      "path": "negative/contents-index.zip",
+      "length": 533,
+      "sha256": "a392c00a546c2057205293b211c6457bdd48289c409079d447db14e8965b8327",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "note-path-nested",
+      "description": "note.txt/x is not the note.",
+      "path": "negative/note-path-nested.zip",
+      "length": 502,
+      "sha256": "270fdbfd51b1a2a49ed52a27c1ccbe52c39c0a7df898d8aefeba1d832973859a",
+      "expect": {
+        "result": "error",
+        "category": "package.manifest-invalid"
+      }
+    },
+    {
+      "id": "directory-entry",
+      "description": "Directory entry files/dir/.",
+      "path": "negative/directory-entry.zip",
+      "length": 501,
+      "sha256": "025feba7424e7a753fa26c576cff0b464457652fdacb8e815fe0c572b9e152a7",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "deflated-entry",
+      "description": "A files/ entry compressed with DEFLATE.",
+      "path": "negative/deflated-entry.zip",
+      "length": 410,
+      "sha256": "d3fdad72cfda7103547a934295ec7edef8bfb500bf4b5257496c694fea205293",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "traversal",
+      "description": "files/../evil.txt.",
+      "path": "negative/traversal.zip",
+      "length": 516,
+      "sha256": "ec66888fc09eafeec25da888c561aaee223432bd5521bb609d7a6f0ff46bde29",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "absolute-path",
+      "description": "/files/x.txt.",
+      "path": "negative/absolute-path.zip",
+      "length": 506,
+      "sha256": "bebb1bec17f56f633b2c42cf4d07e3e7aa4d843fa51e5c923816f08413ddd593",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "backslash-path",
+      "description": "files\\x.txt.",
+      "path": "negative/backslash-path.zip",
+      "length": 504,
+      "sha256": "6f4c276e51f31719e84811c50142cdba02843ada44db0c868e1b0561ab8d48b1",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "drive-path",
+      "description": "C:/files/x.txt.",
+      "path": "negative/drive-path.zip",
+      "length": 510,
+      "sha256": "e7513cbb40fed84570243c9fdf78424f23009f1296c04d4886cd49fcd2dd0093",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "empty-segment",
+      "description": "files//x.txt.",
+      "path": "negative/empty-segment.zip",
+      "length": 506,
+      "sha256": "902753ccbc741e358ef059f4267c9187ed4f512a0289ca1b0dc1e880cc07611a",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "duplicate-path",
+      "description": "files/report.txt twice.",
+      "path": "negative/duplicate-path.zip",
+      "length": 530,
+      "sha256": "89523627f46a3ba3419f3e8778b4908ae0eff45ac581e1e5eb382ea827110024",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    },
+    {
+      "id": "invalid-utf8-note",
+      "description": "note.txt is not valid UTF-8.",
+      "path": "negative/invalid-utf8-note.zip",
+      "length": 382,
+      "sha256": "78f273812ae36d64735b2d34723eb2c268186e2f7d3d8025940e7477408b023b",
+      "expect": {
+        "result": "error",
+        "category": "package.invalid-entry"
+      }
+    }
+  ]
+}

@@ -90,6 +90,23 @@ public sealed class FuzzTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void ManifestVersion2PackageParsingSurvivesArbitraryMutation()
+    {
+        // Version 2 packages are judged on a hand-read ZIP central directory, so they get their
+        // own seeds: the version 1 corpus would mostly mutate its way out of the version 2 reader.
+        string root = Path.GetFullPath(Path.Combine(VectorsRoot, "..", "cli", "test",
+            "BinaryPaper.Recovery.Tests", "Vectors", "bpmf-v2"));
+        byte[][] corpus = Directory.Exists(root)
+            ? [.. Directory.GetFiles(root, "*.zip", SearchOption.AllDirectories)
+                .OrderBy(x => x, StringComparer.Ordinal)
+                .Select(File.ReadAllBytes)]
+            : [];
+        Assert.NotEmpty(corpus);
+
+        RunFuzz("package-v2", corpus, input => PayloadPackage.Parse(input));
+    }
+
+    [Fact]
     public void CompressionSurvivesArbitraryMutation()
     {
         byte[][] corpus = LoadCorpus("payload-package.bin");

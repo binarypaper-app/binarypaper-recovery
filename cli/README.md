@@ -39,6 +39,31 @@ know whether you have scanned enough.
 
 **`recover`** runs the full pipeline and writes the restored content to a new directory.
 
+### What `recover` writes
+
+| Backup holds | Output directory |
+| --- | --- |
+| a text note | the note entry |
+| one file, or a folder or several selections | the files at their recorded relative paths |
+| files **and** a note (payload manifest version 2) | `note.txt` with the note, and a `files/` folder holding the files at their recorded relative paths |
+
+Every output also gets a `RECOVERED.txt` sidecar naming the kind, the backup's display
+name and any renamed entries. The display name is untrusted text and is never used as a
+path.
+
+**Nothing is overwritten.** Two recorded names that are different where they were made
+can be one name on the file system you recover to: `README.txt` and `Readme.txt` on a
+case-insensitive one, or the composed and decomposed spellings of `naïve.txt`. Names are
+planned per folder, compared after Unicode NFC normalization and ignoring case, and a
+clashing name gets a ` (2)`, ` (3)`… suffix — before the last extension of a file, after
+the name of a folder. Every renamed entry is listed by the CLI (and under `renamed` in
+`--json`) with its original path. If `RECOVERED.txt` itself clashes with a recovered file,
+the sidecar is the one that moves.
+
+Payload manifest version 2 is a draft: no released BinaryPaper app writes it yet. This
+reader accepts it so that recovery exists before any writer does; its package vectors are
+in `test/BinaryPaper.Recovery.Tests/Vectors/bpmf-v2`.
+
 **`verify-vectors`** runs a conformance suite and reports pass/fail per vector. This is
 how "passes suite X" becomes a claim anyone can check, including someone who does not
 trust this binary.
@@ -152,6 +177,12 @@ Stable enough to branch on. Human-readable messages may improve freely; these an
 
 `--json` output carries the same information as a stable `result` string, so scripts do
 not have to parse prose.
+
+A backup whose payload manifest is newer than this reader understands fails with the
+category `package.unsupported-manifest-version` and exit code 50, the same code as
+`package.manifest-invalid`, plus guidance to update the recovery tool: the pages are not
+damaged. The category name is what tells the two apart until a recovery contract release
+assigns the new category its own code.
 
 ## Project layout
 

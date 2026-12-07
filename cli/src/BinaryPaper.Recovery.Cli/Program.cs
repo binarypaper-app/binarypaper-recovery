@@ -292,19 +292,33 @@ namespace BinaryPaper.Recovery.Cli
                     result = "success",
                     capsuleId = only.CapsuleIdHex,
                     payloadKind = content.Kind.ToString(),
+                    manifestVersion = content.ManifestVersion,
+                    note = content.HasFilesAndNote ? OutputPublisher.NoteFileName : null,
                     displayName = content.DisplayName,
                     outputDirectory = published.Directory,
-                    files = published.Files
+                    files = published.Files,
+                    renamed = published.RenamedEntries.Select(r => new { original = r.Original, written = r.Written })
                 }, JsonOptions));
 
                 return ExitCodes.Success;
             }
 
-            Console.WriteLine($"Recovered {content.Kind} \"{content.DisplayName}\" from capsule {only.CapsuleIdHex}.");
+            string what = content.HasFilesAndNote ? $"a note and {content.Kind}" : content.Kind.ToString();
+            Console.WriteLine($"Recovered {what} \"{content.DisplayName}\" from capsule {only.CapsuleIdHex}.");
             Console.WriteLine($"Wrote {published.Files.Count} file(s) to {published.Directory}");
             foreach (string file in published.Files)
             {
                 Console.WriteLine($"  {file}");
+            }
+
+            if (published.RenamedEntries.Count > 0)
+            {
+                Console.WriteLine(
+                    "Some names clash on file systems that ignore case or Unicode normalization, so they were renamed:");
+                foreach (RenamedOutput rename in published.RenamedEntries)
+                {
+                    Console.WriteLine($"  {rename.Original} -> {rename.Written}");
+                }
             }
 
             return ExitCodes.Success;

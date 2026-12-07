@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Payload manifest version 2 package vectors. See Vectors/bpmf-v2/README.md. -->
+    <None Include="Vectors\bpmf-v2\**\*.zip;Vectors\bpmf-v2\vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\BinaryPaper.Recovery\BinaryPaper.Recovery.csproj" />
     <ProjectReference Include="..\..\src\BinaryPaper.Recovery.Cli\BinaryPaper.Recovery.Cli.csproj" />
   </ItemGroup>
