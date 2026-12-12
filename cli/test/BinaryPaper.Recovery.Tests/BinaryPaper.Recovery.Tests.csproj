@@ -25,7 +25,7 @@
 
   <ItemGroup>
     <!-- Payload manifest version 2 package vectors. See Vectors/bpmf-v2/README.md. -->
-    <None Include="Vectors\bpmf-v2\**\*.zip;Vectors\bpmf-v2\vectors.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Vectors\bpmf-v2\**\*.zip;Vectors\bpmf-v2\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

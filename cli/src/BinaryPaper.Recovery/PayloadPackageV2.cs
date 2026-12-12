@@ -7,10 +7,10 @@ using System.Text;
 namespace BinaryPaper.Recovery;
 
 /// <summary>
-/// Payload manifest version 2: a backup that holds files <b>and</b> one text note.
+/// Payload manifest version 2: a backup that holds files, a text note, or both.
 /// </summary>
 /// <remarks>
-/// <para>The package is closed: the manifest, exactly one <c>note.txt</c> at the root, and one or
+/// <para>The package is closed: the manifest and its listed components, a root <c>note.txt</c> or one or
 /// more user files under the exact prefix <c>files/</c>. Nothing else may appear. Reserved names
 /// match by exact UTF-8 bytes, so <c>NOTE.TXT</c> or <c>Files/x</c> are simply entries that are
 /// not allowed.</para>
@@ -34,7 +34,7 @@ internal static class PayloadPackageV2
 
     public static RestoredContent Parse(byte[] package, List<RawZipEntry> entries, byte[] manifest)
     {
-        string displayName = ParseManifest(manifest);
+        var (displayName, hasFiles, hasNote, settings) = ParseManifest(manifest);
 
         // Entry rules, for every entry including the manifest itself.
         var paths = new List<(RawZipEntry Entry, string Path)>(entries.Count);
@@ -99,7 +99,7 @@ internal static class PayloadPackageV2
             }
             else if (path.StartsWith(FilesPrefix, StringComparison.Ordinal) && path.Length > FilesPrefix.Length)
             {
-                files.Add((entry, path[FilesPrefix.Length..]));
+                files.Add((entry, PayloadPackage.ValidatePath(path[FilesPrefix.Length..])));
             }
             else
             {
@@ -109,25 +109,29 @@ internal static class PayloadPackageV2
             }
         }
 
-        if (note is null)
+        if (hasNote != (note is not null) || hasFiles != (files.Count != 0))
         {
-            throw ManifestInvalid($"The manifest lists a note, but the package has no {NoteEntryName}.");
+            throw ManifestInvalid("The listed components do not match the package entries.");
         }
 
-        if (files.Count == 0)
+        string? text = null;
+        if (note is not null)
         {
-            throw ManifestInvalid($"The manifest lists files, but the package has no entry under {FilesPrefix}.");
-        }
+            byte[] noteBytes = RawZipDirectory.ReadStored(package, note, NoteEntryName);
+            try
+            {
+                text = StrictUtf8.GetString(noteBytes);
+            }
+            catch (DecoderFallbackException)
+            {
+                throw InvalidEntry($"The {NoteEntryName} entry is not valid UTF-8.");
+            }
 
-        byte[] noteBytes = RawZipDirectory.ReadStored(package, note, NoteEntryName);
-        string text;
-        try
-        {
-            text = StrictUtf8.GetString(noteBytes);
-        }
-        catch (DecoderFallbackException)
-        {
-            throw InvalidEntry($"The {NoteEntryName} entry is not valid UTF-8.");
+            if (!hasFiles)
+            {
+                return new RestoredContent(PayloadKind.TextNote, displayName,
+                    [new PayloadEntry(NoteEntryName, noteBytes)], text, Version) { CreationSettings = settings };
+            }
         }
 
         var restored = new List<PayloadEntry>(files.Count);
@@ -144,11 +148,11 @@ internal static class PayloadPackageV2
             ? PayloadKind.SingleFile
             : PayloadKind.FileTree;
 
-        return new RestoredContent(kind, displayName, restored, text, Version);
+        return new RestoredContent(kind, displayName, restored, text, Version) { CreationSettings = settings };
     }
 
-    /// <summary>Validates the version 2 manifest grammar and returns its display name.</summary>
-    private static string ParseManifest(byte[] bytes)
+    /// <summary>Validates the version 2 manifest grammar including the outer boundary of any optional record.</summary>
+    private static (string Name, bool Files, bool Note, byte[]? Settings) ParseManifest(byte[] bytes)
     {
         // magic(4) version(1) component_count(1) types(count) display_name_len(2) display_name
         const int CountOffset = 5;
@@ -158,9 +162,9 @@ internal static class PayloadPackageV2
         }
 
         int count = bytes[CountOffset];
-        if (count != 2)
+        if (count is < 1 or > 2)
         {
-            throw ManifestInvalid($"Version 2 manifest component_count must be 2, was {count}.");
+            throw ManifestInvalid($"Version 2 manifest component_count must be 1 or 2, was {count}.");
         }
 
         int typesOffset = CountOffset + 1;
@@ -170,13 +174,10 @@ internal static class PayloadPackageV2
             throw ManifestInvalid("Version 2 manifest is truncated inside its component list.");
         }
 
-        byte first = bytes[typesOffset];
-        byte second = bytes[typesOffset + 1];
-        if (first != ComponentFiles || second != ComponentNote)
+        ReadOnlySpan<byte> types = bytes.AsSpan(typesOffset, count);
+        if (types is not ([ComponentFiles] or [ComponentNote] or [ComponentFiles, ComponentNote]))
         {
-            throw ManifestInvalid(
-                $"Version 2 manifest components must be 01 02 (files, note) in ascending order; were "
-                + $"{first:x2} {second:x2}.");
+            throw ManifestInvalid("Version 2 manifest components must be 01, 02 or 01 02.");
         }
 
         ushort nameLength = BinaryPrimitives.ReadUInt16BigEndian(bytes.AsSpan(lengthOffset));
@@ -186,7 +187,7 @@ internal static class PayloadPackageV2
             throw ManifestInvalid("Manifest display name is required.");
         }
 
-        if (nameOffset + nameLength != bytes.Length)
+        if (nameOffset + nameLength > bytes.Length)
         {
             throw ManifestInvalid(
                 $"Manifest declares a {nameLength}-byte display name but {bytes.Length - nameOffset} bytes follow.");
@@ -208,7 +209,20 @@ internal static class PayloadPackageV2
             throw ManifestInvalid("Manifest display name is whitespace only.");
         }
 
-        return displayName;
+        ReadOnlySpan<byte> tail = bytes.AsSpan(nameOffset + nameLength);
+        byte[]? settings = null;
+        if (!tail.IsEmpty)
+        {
+            if (tail.Length is < 3 or > 258 || BinaryPrimitives.ReadUInt16BigEndian(tail) != tail.Length - 2)
+            {
+                throw ManifestInvalid("Invalid creation settings length.");
+            }
+
+            // Unknown schemas and values cannot interfere with content recovery.
+            settings = tail[2..].ToArray();
+        }
+
+        return (displayName, types[0] == ComponentFiles, types[^1] == ComponentNote, settings);
     }
 
     private static RecoveryException ManifestInvalid(string message) =>

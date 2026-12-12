@@ -17,14 +17,11 @@ public enum PayloadKind
 public sealed record PayloadEntry(string Path, byte[] Bytes);
 
 /// <summary>The validated contents of a payload package.</summary>
-/// <param name="Kind">For manifest version 1, what was stored. For version 2, the shape of the
-/// <b>files</b> component only (<see cref="PayloadKind.SingleFile"/> or
-/// <see cref="PayloadKind.FileTree"/>); the note is in <paramref name="TextNote"/>.</param>
+/// <param name="Kind">The file selection shape, or TextNote for a note on its own.</param>
 /// <param name="DisplayName">The manifest's display name. Untrusted text, never a path.</param>
-/// <param name="Entries">Version 1: every content entry. Version 2: the user files only, with the
-/// <c>files/</c> prefix removed, in UTF-8 byte order.</param>
-/// <param name="TextNote">The note text: the whole content of a version 1 text note, or the note
-/// that accompanies the files in version 2.</param>
+/// <param name="Entries">The files at their original relative paths, or the note entry for
+/// note-only packages. Mixed packages provide their note separately in TextNote.</param>
+/// <param name="TextNote">The note if present.</param>
 /// <param name="ManifestVersion">The payload manifest version that was read: 1 or 2.</param>
 public sealed record RestoredContent(
     PayloadKind Kind,
@@ -38,7 +35,11 @@ public sealed record RestoredContent(
     /// <see cref="Entries"/> would silently lose the note, so both components must be shown or
     /// saved before a restore is reported as successful.
     /// </summary>
-    public bool HasFilesAndNote => ManifestVersion >= 2;
+    public bool HasFilesAndNote => Kind != PayloadKind.TextNote && TextNote is not null;
+
+    /// <summary>Opaque, untrusted creation preferences, excluding the length prefix.
+    /// Readers can ignore these bytes. Never publish them as a recovered file.</summary>
+    public byte[]? CreationSettings { get; init; }
 }
 
 /// <summary>

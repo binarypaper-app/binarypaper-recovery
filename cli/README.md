@@ -60,7 +60,9 @@ the name of a folder. Every renamed entry is listed by the CLI (and under `renam
 `--json`) with its original path. If `RECOVERED.txt` itself clashes with a recovered file,
 the sidecar is the one that moves.
 
-Payload manifest version 2 is a draft: no released BinaryPaper app writes it yet. This
+[Payload manifest version 2](../protocol/payload-manifest-v2.md) can also
+hold a single component. The CLI checks the optional creation settings length
+and omits those bytes from every output. Version 2 is a draft: no released BinaryPaper app writes it yet. This
 reader accepts it so that recovery exists before any writer does; its package vectors are
 in `test/BinaryPaper.Recovery.Tests/Vectors/bpmf-v2`.
 

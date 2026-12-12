@@ -29,12 +29,13 @@ never replaced or deleted.
 
 ### Added
 
-- Reads payload manifest version 2 (draft): a backup that holds files **and** one text
-  note. The package is closed: the manifest, one `note.txt`, and user files under the exact
-  prefix `files/`; reserved names match by exact bytes. Manifest grammar, entry rules
+- Reads [payload manifest version 2](protocol/payload-manifest-v2.md) (draft)
+  for files, one note or both. The reader checks the optional settings
+  boundary and excludes settings from exports. The manifest declares the
+  presence of `note.txt` and user files under the exact prefix `files/`. Reserved names match by exact bytes. Manifest grammar, entry rules
   (judged on the raw ZIP central directory, so a `\` or a duplicated name cannot be hidden by
   a ZIP library), layout and note UTF-8 are checked in that order before anything is
-  presented. `RestoredContent` gains `ManifestVersion` and `HasFilesAndNote`; for version 2,
+  presented. `RestoredContent` gains `ManifestVersion` and `HasFilesAndNote`; for mixed backups,
   `Entries` holds the files without their `files/` prefix and `TextNote` the note. A caller
   that shows only `Entries` would drop the note, so applications must present both. The CLI
   writes `note.txt` and a `files/` folder. Version 1 parsing is unchanged.

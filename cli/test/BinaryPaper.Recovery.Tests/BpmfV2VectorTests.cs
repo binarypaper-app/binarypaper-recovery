@@ -37,6 +37,60 @@ public sealed class BpmfV2VectorTests
     }
 
     [Fact]
+    public void BoundedSettingsNeverBecomeContentOrPreventRecovery()
+    {
+        using var suite = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Root, "portable.json")));
+        Assert.Equal(19, suite.RootElement.GetArrayLength());
+        foreach (JsonElement row in suite.RootElement.EnumerateArray())
+        {
+            byte[] package = row.GetProperty("zipBase64").GetBytesFromBase64();
+            if (!row.GetProperty("valid").GetBoolean())
+            {
+                var error = Assert.Throws<RecoveryException>(() => PayloadPackage.Parse(package));
+                Assert.Equal("package.manifest-invalid", error.CategoryName);
+                continue;
+            }
+
+            var content = PayloadPackage.Parse(package);
+            bool files = row.GetProperty("files").GetBoolean();
+            bool note = row.GetProperty("note").GetBoolean();
+            Assert.Equal(2, content.ManifestVersion);
+            Assert.Equal(files && note, content.HasFilesAndNote);
+            Assert.Equal(files ? PayloadKind.SingleFile : PayloadKind.TextNote, content.Kind);
+            Assert.Equal(files ? "report.txt" : "note.txt", content.DisplayName);
+            Assert.Equal(note ? "Recovery codes:\n1234-5678\n" : null, content.TextNote);
+            Assert.Equal(content.DisplayName, Assert.Single(content.Entries).Path);
+            Assert.Equal(row.GetProperty("settingsHex").GetString(),
+                Convert.ToHexString(content.CreationSettings ?? []).ToLowerInvariant());
+
+            string output = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            try
+            {
+                PublishedOutput published = OutputPublisher.Publish(content, output, overwrite: false);
+                Assert.Equal(files && note ? 3 : 2, published.Files.Count);
+                Assert.Contains("RECOVERED.txt", published.Files);
+                if (files)
+                {
+                    Assert.Equal("Quarterly report\n", File.ReadAllText(Path.Combine(output,
+                        note ? "files/report.txt" : "report.txt")));
+                }
+
+                if (note)
+                {
+                    Assert.Equal(content.TextNote, File.ReadAllText(Path.Combine(output, "note.txt")));
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(output))
+                {
+                    Directory.Delete(output, recursive: true);
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void TheSuiteHasEveryVector()
     {
         // 6 positive and 36 negative packages. A vector that silently disappears from the copy is

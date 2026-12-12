@@ -285,7 +285,7 @@
     },
     {
       "id": "count-1",
-      "description": "Only one component listed.",
+      "description": "Only files listed but note also present.",
       "path": "negative/count-1.zip",
       "length": 404,
       "sha256": "d348f11eb9448e9b6aab4291c20ad62a2647b5422c2a01ecfe5a1c728a07370d",
