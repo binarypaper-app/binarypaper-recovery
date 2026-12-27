@@ -8,10 +8,11 @@ everything needed to get the original bytes back out of those pages — the byte
 specification, machine-checkable conformance vectors, and a working recovery tool —
 under the Apache License 2.0.
 
-> **Status: released.** Recovery kit 1.0.0 recovers capsule wire version 1.0. The
-> specification and conformance vectors carried by the `recovery-kit-v1.0.0` tag are
-> authoritative for that wire version, and its meanings do not change. See
-> [CHANGELOG.md](CHANGELOG.md).
+> **Status: released.** Recovery kit 1.1.0 reads [capsule wire 1.0](protocol/1.0/SPEC.md)
+> with payload manifest version 1 or [version 2](protocol/payload-manifest-v2.md).
+> Version 2 supports files, a text note or both, with optional creation settings.
+> The original wire contract and its vectors remain frozen at `recovery-kit-v1.0.0`.
+> See [the release history](CHANGELOG.md) and [downloads](https://github.com/binarypaper-app/binarypaper-recovery/releases).
 
 ## What this is for
 
@@ -45,8 +46,10 @@ read PDFs, does not drive a live camera, and does not create backups. See
 
 ```text
 protocol/1.0/         the normative specification for capsule wire version 1.0
+protocol/payload-manifest-v2.md  additional payload contract for wire 1.0
 protocol/registries/  stable algorithm and recovery-profile identifiers
-vectors/              conformance vectors with a machine-readable manifest per case
+vectors/              wire conformance vectors with a machine-readable manifest per case
+cli/test/BinaryPaper.Recovery.Tests/Vectors/bpmf-v2/  package-level fixtures
 cli/                  the reference recovery implementation (.NET)
 benchmarks/           resource-measurement corpus and results
 third-party/          licence texts for everything a release archive contains

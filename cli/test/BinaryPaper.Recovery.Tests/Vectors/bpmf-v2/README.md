@@ -1,10 +1,8 @@
 # Payload manifest version 2: package vectors
 
 Package-level conformance vectors for payload manifest (`BPMF`) version 2, the
-manifest for a backup that holds files, one text note or both. Version 2 is a
-draft: no released BinaryPaper app writes it, and its public specification text
-is [available for review](../../../../../protocol/payload-manifest-v2.md). Until then
-these vectors are test data for the reader in this repository.
+manifest for a backup that holds files, one text note or both. See the
+[version 2 contract](../../../../../protocol/payload-manifest-v2.md) in recovery kit 1.1.0.
 
 Each `.zip` is a decrypted, decompressed payload package: the input to
 validation stage 10.
@@ -21,7 +19,7 @@ validation stage 10.
   combinations and settings with absent, unknown or malformed fields.
   `valid` distinguishes recoverable contents from malformed manifests.
 
-The files are copied unchanged from the draft suite, which is generated with
+The package bytes were generated with
 Python's `zipfile`, independently of every BinaryPaper writer. Do not edit them
 by hand: `vectors.json` pins every package's length and SHA-256, and the tests
 check them. Some vectors hold raw name bytes that ZIP libraries rewrite (`\`) or

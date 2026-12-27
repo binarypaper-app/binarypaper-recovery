@@ -192,9 +192,7 @@ public static class RecoveryErrors
         RecoveryErrorCategory.PackageInvalidEntry => 50,
         RecoveryErrorCategory.PackageManifestInvalid => 50,
 
-        // Shares the package family code with package.manifest-invalid until a public recovery
-        // contract release assigns it its own. Scripts that branch on 50 keep working; the
-        // category name and the update guidance tell the two apart.
+        // Preserve exit code 50 for scripts. The category distinguishes newer manifests.
         RecoveryErrorCategory.PackageUnsupportedManifestVersion => 50,
 
         RecoveryErrorCategory.OutputUnsafeDestination => 51,

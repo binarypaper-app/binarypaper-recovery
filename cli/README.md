@@ -1,6 +1,6 @@
 # `binarypaper` — reference recovery tool
 
-The reference implementation of [Capsule Protocol 1.0](../protocol/1.0/SPEC.md).
+The reference implementation of [Capsule Protocol 1.0](../protocol/1.0/SPEC.md) with [payload manifest version 2](../protocol/payload-manifest-v2.md).
 
 **This tool is informative, not normative.** It must pass the
 [conformance vectors](../vectors), but where it and the specification disagree, the
@@ -62,9 +62,10 @@ the sidecar is the one that moves.
 
 [Payload manifest version 2](../protocol/payload-manifest-v2.md) can also
 hold a single component. The CLI checks the optional creation settings length
-and omits those bytes from every output. Version 2 is a draft: no released BinaryPaper app writes it yet. This
-reader accepts it so that recovery exists before any writer does; its package vectors are
-in `test/BinaryPaper.Recovery.Tests/Vectors/bpmf-v2`.
+and omits those bytes from every output. For a single component it writes
+`note.txt` or the original file paths directly in the output directory.
+The [version 2 package fixtures](test/BinaryPaper.Recovery.Tests/Vectors/bpmf-v2/README.md)
+run with `dotnet test cli/BinaryPaper.Recovery.slnx`.
 
 **`verify-vectors`** runs a conformance suite and reports pass/fail per vector. This is
 how "passes suite X" becomes a claim anyone can check, including someone who does not
@@ -183,8 +184,7 @@ not have to parse prose.
 A backup whose payload manifest is newer than this reader understands fails with the
 category `package.unsupported-manifest-version` and exit code 50, the same code as
 `package.manifest-invalid`, plus guidance to update the recovery tool: the pages are not
-damaged. The category name is what tells the two apart until a recovery contract release
-assigns the new category its own code.
+damaged. Use the category name to distinguish the two failures.
 
 ## Project layout
 

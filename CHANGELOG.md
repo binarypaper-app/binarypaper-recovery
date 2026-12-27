@@ -11,7 +11,9 @@ version it recovers.
 Release tags and assets are immutable. A superseded release is marked here; it is
 never replaced or deleted.
 
-## [Unreleased]
+## [recovery-kit-v1.1.0]
+
+Recovers capsule wire 1.0 with payload manifest versions 1 and 2.
 
 ### Clarified
 
@@ -29,7 +31,7 @@ never replaced or deleted.
 
 ### Added
 
-- Reads [payload manifest version 2](protocol/payload-manifest-v2.md) (draft)
+- Reads [payload manifest version 2](protocol/payload-manifest-v2.md)
   for files, one note or both. The reader checks the optional settings
   boundary and excludes settings from exports. The manifest declares the
   presence of `note.txt` and user files under the exact prefix `files/`. Reserved names match by exact bytes. Manifest grammar, entry rules
@@ -40,8 +42,7 @@ never replaced or deleted.
   that shows only `Entries` would drop the note, so applications must present both. The CLI
   writes `note.txt` and a `files/` folder. Version 1 parsing is unchanged.
 - New stage-10 category `package.unsupported-manifest-version` for a manifest version above
-  2. It always carries `RequiresNewerReader` and keeps exit code 50 until a recovery contract
-  release assigns it a code of its own. The enum member is appended, so existing members keep
+  2. It always carries `RequiresNewerReader` and shares exit code 50 with malformed manifests. The enum member is appended, so existing members keep
   their numeric values. Manifest version 2 itself is no longer reported as needing a newer
   reader.
 - Output never overwrites a recovered file: names that clash after Unicode NFC normalization
